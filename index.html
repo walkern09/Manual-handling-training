@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Moving & Assisting People – Knowledge Quiz</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a5f 50%, #0f172a 100%);
+      font-family: Georgia, serif;
+      padding: 2rem 1rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    @keyframes fadeIn { from { opacity:0; transform:translateY(16px); } to { opacity:1; transform:translateY(0); } }
+    @keyframes pulse { 0%,100%{box-shadow:0 0 0 0 rgba(56,189,248,0.4);}50%{box-shadow:0 0 0 8px rgba(56,189,248,0);} }
+
+    #app { width:100%; max-width:700px; animation:fadeIn 0.5s ease; }
+
+    .header { text-align:center; margin-bottom:2rem; }
+    .header .label { font-size:0.75rem; letter-spacing:0.2em; color:#7dd3fc; text-transform:uppercase; margin-bottom:0.5rem; }
+    .header h1 { font-size:clamp(1.4rem,4vw,2rem); color:#f0f9ff; font-weight:normal; letter-spacing:-0.02em; }
+    .header .line { width:40px; height:2px; background:#38bdf8; margin:0.75rem auto 0; }
+
+    .progress-row { display:flex; justify-content:space-between; color:#7dd3fc; font-size:0.85rem; margin-bottom:0.75rem; }
+    .progress-bar { height:4px; background:#1e3a5f; border-radius:2px; margin-bottom:1.5rem; overflow:hidden; }
+    .progress-fill { height:100%; background:linear-gradient(90deg,#38bdf8,#818cf8); border-radius:2px; transition:width 0.4s ease; }
+
+    .section-tag { display:inline-block; font-size:0.7rem; letter-spacing:0.12em; text-transform:uppercase; color:#38bdf8; background:rgba(56,189,248,0.12); padding:0.2rem 0.6rem; border-radius:20px; margin-bottom:0.75rem; }
+
+    .card { background:rgba(255,255,255,0.05); border-radius:16px; padding:2rem; border:1px solid rgba(255,255,255,0.1); backdrop-filter:blur(10px); margin-bottom:1rem; }
+    .question-text { color:#e0f2fe; font-size:1.05rem; line-height:1.6; margin-bottom:1.75rem; }
+    .options { display:flex; flex-direction:column; gap:0.65rem; }
+
+    .option-btn {
+      background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.12); border-radius:10px;
+      padding:0.85rem 1.1rem; color:#cbd5e1; font-size:0.93rem; font-family:Georgia,serif;
+      text-align:left; cursor:pointer; display:flex; align-items:center; gap:0.75rem; line-height:1.4;
+      transition:all 0.18s ease;
+    }
+    .option-btn:hover:not(:disabled) { transform:translateX(4px); background:rgba(255,255,255,0.07); }
+    .option-btn.selected { background:rgba(56,189,248,0.15); border-color:#38bdf8; color:#e0f2fe; }
+    .option-btn.correct  { background:rgba(34,197,94,0.15);  border-color:#22c55e; color:#bbf7d0; }
+    .option-btn.wrong    { background:rgba(239,68,68,0.15);  border-color:#ef4444; color:#fecaca; }
+
+    .badge { min-width:26px; height:26px; border-radius:50%; background:rgba(255,255,255,0.08); display:flex; align-items:center; justify-content:center; font-size:0.75rem; font-family:monospace; font-weight:bold; flex-shrink:0; }
+    .option-btn.selected .badge { background:#38bdf8; color:#0f172a; }
+    .option-btn.correct  .badge { background:#22c55e; color:#0f172a; }
+    .option-btn.wrong    .badge { background:#ef4444; color:#fff; }
+
+    .explanation { margin-top:1.25rem; padding:1rem 1.1rem; border-radius:0 8px 8px 0; animation:fadeIn 0.3s ease; }
+    .explanation.correct-exp { background:rgba(34,197,94,0.08); border-left:3px solid #22c55e; }
+    .explanation.wrong-exp   { background:rgba(239,68,68,0.08); border-left:3px solid #ef4444; }
+    .explanation .exp-label  { font-size:0.8rem; font-weight:bold; text-transform:uppercase; letter-spacing:0.1em; margin-bottom:0.35rem; }
+    .explanation.correct-exp .exp-label { color:#86efac; }
+    .explanation.wrong-exp   .exp-label { color:#fca5a5; }
+    .explanation p { color:#cbd5e1; font-size:0.88rem; line-height:1.5; }
+
+    .btn-row { display:flex; justify-content:flex-end; }
+    .btn { padding:0.75rem 1.75rem; border-radius:10px; border:none; font-size:0.95rem; font-family:Georgia,serif; font-weight:bold; cursor:pointer; transition:all 0.2s; }
+    .btn-primary { background:linear-gradient(135deg,#38bdf8,#818cf8); color:#fff; }
+    .btn-primary:disabled { background:rgba(255,255,255,0.08); color:#475569; cursor:not-allowed; }
+    .btn-pulse { animation:pulse 1.5s infinite; }
+    .btn-full { width:100%; padding:0.9rem; border-radius:12px; font-size:1rem; }
+
+    .results-header { text-align:center; margin-bottom:2rem; }
+    .score-pct   { font-size:4rem; font-weight:bold; line-height:1; margin-bottom:0.5rem; }
+    .grade-label { font-size:1.4rem; margin-bottom:0.5rem; }
+    .grade-msg   { color:#94a3b8; font-size:0.9rem; }
+    .score-detail{ color:#7dd3fc; margin-top:0.5rem; font-size:0.9rem; }
+
+    .review-list { display:flex; flex-direction:column; gap:1rem; margin-bottom:1.5rem; }
+    .review-item { background:rgba(255,255,255,0.04); border-radius:12px; padding:1.1rem 1.25rem; }
+    .review-item.correct-item { border:1px solid rgba(34,197,94,0.3); }
+    .review-item.wrong-item   { border:1px solid rgba(239,68,68,0.3); }
+    .review-top   { display:flex; justify-content:space-between; margin-bottom:0.5rem; }
+    .review-qnum  { color:#94a3b8; font-size:0.8rem; }
+    .review-result{ font-size:0.8rem; font-weight:bold; }
+    .review-result.correct-r { color:#22c55e; }
+    .review-result.wrong-r   { color:#ef4444; }
+    .review-q     { color:#e2e8f0; font-size:0.88rem; margin-bottom:0.4rem; line-height:1.4; }
+    .review-wrong-ans   { color:#fca5a5; font-size:0.82rem; margin-bottom:0.3rem; }
+    .review-correct-ans { color:#86efac; font-size:0.82rem; margin-bottom:0.3rem; }
+    .review-exp   { color:#94a3b8; font-size:0.8rem; font-style:italic; }
+
+    .hidden { display:none; }
+  </style>
+</head>
+<body>
+<div id="app">
+  <div class="header">
+    <div class="label">Knowledge Assessment</div>
+    <h1>Moving &amp; Assisting of People</h1>
+    <div class="line"></div>
+  </div>
+
+  <!-- Quiz Screen -->
+  <div id="quiz-screen">
+    <div class="progress-row">
+      <span id="q-counter">Question 1 of 15</span>
+      <span id="score-counter">Score: 0</span>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+    <div class="card">
+      <span class="section-tag" id="section-tag"></span>
+      <p class="question-text" id="question-text"></p>
+      <div class="options" id="options-container"></div>
+      <div id="explanation" class="hidden"></div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary" id="action-btn" disabled>Confirm Answer</button>
+    </div>
+  </div>
+
+  <!-- Results Screen -->
+  <div id="results-screen" class="hidden">
+    <div class="results-header">
+      <div class="score-pct"  id="result-pct"></div>
+      <div class="grade-label" id="result-grade"></div>
+      <div class="grade-msg"   id="result-msg"></div>
+      <div class="score-detail" id="result-detail"></div>
+    </div>
+    <div class="review-list" id="review-list"></div>
+    <button class="btn btn-primary btn-full" onclick="restartQuiz()">Retake Quiz</button>
+  </div>
+</div>
+
+<script>
+const questions = [
+  // --- Legislation ---
+  {
+    section: "Legislation",
+    question: "Which regulation specifically addresses manual handling responsibilities and sets out a clear hierarchy of control?",
+    options: [
+      "Health and Safety at Work Act 1974",
+      "Manual Handling Operations Regulations 1992",
+      "LOLER 1998",
+      "Care Act 2014"
+    ],
+    correct: 1,
+    explanation: "The Manual Handling Operations Regulations (MHOR) 1992 is specific to manual handling and outlines a hierarchy: avoid all manual handling where possible, assess where it cannot be avoided, and take steps to reduce risk."
+  },
+  {
+    section: "Legislation",
+    question: "Under LOLER 1998, how often must lifting equipment used to lift a person be thoroughly inspected?",
+    options: [
+      "Every 3 months",
+      "Every 12 months",
+      "Every 6 months",
+      "Every 2 years"
+    ],
+    correct: 2,
+    explanation: "LOLER 1998 requires that equipment used to lift people is thoroughly inspected every 6 months by a competent person, and must have an in-date inspection label."
+  },
+  {
+    section: "Legislation",
+    question: "PUWER 1998 states that work equipment maintenance requires which of the following?",
+    options: [
+      "Only a qualified engineer can perform maintenance",
+      "Maintenance does not need to be documented",
+      "Maintenance can be carried out by anyone — it does not need to be a specialist",
+      "Equipment must be replaced every year"
+    ],
+    correct: 2,
+    explanation: "PUWER 1998 states that maintenance can be done by anyone and does not need to be a specialist, but it must be regularly maintained and documented in maintenance logs."
+  },
+  // --- Risk Assessment (TILEE) ---
+  {
+    section: "Risk Assessment – TILEE",
+    question: "What does the 'E' in TILEE stand for?",
+    options: [
+      "Emergency and Exits",
+      "Environment and Equipment",
+      "Elevation and Ergonomics",
+      "Evidence and Evaluation"
+    ],
+    correct: 1,
+    explanation: "In TILEE, the two E's stand for Environment (room size, obstacles, layout) and Equipment (charged, in date, no damage, user trained)."
+  },
+  {
+    section: "Risk Assessment – TILEE",
+    question: "When assessing the 'Load' in TILEE, which of the following is NOT listed as a consideration?",
+    options: [
+      "The person's body type",
+      "Whether they display behavioural issues",
+      "The colour of their sling",
+      "Whether their wishes have been taken into consideration"
+    ],
+    correct: 2,
+    explanation: "The Load assessment covers weight, body type, independence, behavioural issues, pain or injury, and whether the person's wishes have been considered. Sling colour is not part of TILEE Load assessment."
+  },
+  // --- Musculoskeletal System ---
+  {
+    section: "Musculoskeletal System",
+    question: "How many vertebrae make up the spine?",
+    options: ["24", "28", "33", "36"],
+    correct: 2,
+    explanation: "The spine is made up of 33 vertebrae. Between each vertebra is a spinal disc that acts as a shock absorber."
+  },
+  {
+    section: "Musculoskeletal System",
+    question: "What is a 'slipped disc' (herniated disc)?",
+    options: [
+      "When a vertebra cracks under pressure",
+      "When cartilage of a spinal disc is damaged and the inner material pushes on a nerve",
+      "When the spine curves to one side permanently",
+      "When two vertebrae fuse together"
+    ],
+    correct: 1,
+    explanation: "A slipped (herniated) disc is where the cartilage of a spinal disc becomes damaged and the material inside seeps out and pushes on a nerve, causing pain."
+  },
+  // --- Equipment ---
+  {
+    section: "Equipment",
+    question: "When is a sling considered to be at the end of its life and must be replaced?",
+    options: [
+      "After 12 months of use",
+      "When the label is no longer readable",
+      "When the colour fades",
+      "After 50 uses"
+    ],
+    correct: 1,
+    explanation: "If the label on a sling is not readable, the sling is at its end of life and must be replaced. The label indicates size, weight restrictions and washing instructions."
+  },
+  {
+    section: "Equipment",
+    question: "How many staff members are required for mobile hoisting, and why?",
+    options: [
+      "One, as the hoist is self-guiding",
+      "Three, for legal compliance",
+      "Two, to direct the service user and prevent them swinging while moving the hoist",
+      "Two, only if the service user is over a certain weight"
+    ],
+    correct: 2,
+    explanation: "Mobile hoisting requires 2 staff due to the need to direct the service user and prevent them swinging whilst moving the hoist. Ceiling tracking hoists can be operated by one person."
+  },
+  {
+    section: "Equipment",
+    question: "What is the correct height for a walker's hand grips when standing?",
+    options: [
+      "Level with the hip bone",
+      "Level with the shoulder",
+      "Just above the wrist joint when arms hang at the side",
+      "At chest height for maximum support"
+    ],
+    correct: 2,
+    explanation: "The correct height means that when standing with hands at your side, the handgrips should reach just above your wrist joint. This ensures your elbows are slightly bent when holding the grips."
+  },
+  {
+    section: "Equipment",
+    question: "Which colour coding does Invacare use for a Large (L) sling?",
+    options: ["Yellow", "Orange", "Black", "Blue"],
+    correct: 3,
+    explanation: "Invacare colour coding: XS = Red, S = Orange, M = Yellow, L = Blue, XL = Black."
+  },
+  {
+    section: "Equipment",
+    question: "What are standing frames primarily used for?",
+    options: [
+      "Transferring immobile patients between rooms",
+      "Reducing the risk of pressure sores, aiding bowel movement and respiratory function",
+      "Supporting service users during bathing",
+      "Replacing hoists for all lifting tasks"
+    ],
+    correct: 1,
+    explanation: "Standing frames lower the risk of pressure sores from sitting in a wheelchair all day, can encourage normal bowel movements through gravity and intestinal stretching, and aid respiratory function. They are OT assessed."
+  },
+  // --- Wheelchair & Bed Safety ---
+  {
+    section: "Wheelchair Safety",
+    question: "When pushing a service user in a wheelchair downhill, what technique gives more control?",
+    options: [
+      "Pushing as fast as possible to clear the slope quickly",
+      "Moving in a zig-zag pattern (if the S/U is comfortable with this)",
+      "Locking one wheel and pivoting",
+      "Tilting the chair back onto its rear wheels"
+    ],
+    correct: 1,
+    explanation: "When going downhill, moving in a zig-zag pattern gives more control — as long as the service user is comfortable with this approach."
+  },
+  {
+    section: "Bed Rails",
+    question: "According to guidelines, what gap between the end of the bed rail and the headboard is enough to risk neck entrapment?",
+    options: [
+      "Over 30 mm",
+      "Over 60 mm",
+      "Over 90 mm",
+      "Over 120 mm"
+    ],
+    correct: 1,
+    explanation: "Gaps of over 60 mm between the end of the bed rail and the headboard could be enough to cause neck entrapment and must be avoided."
+  },
+  // --- Moving & Assisting Plans / Impact ---
+  {
+    section: "Moving & Assisting Plans",
+    question: "Which of the following is NOT listed as something a moving and assisting plan should include?",
+    options: [
+      "Service user's height and weight",
+      "Level of communication and comprehension",
+      "The carer's personal health history",
+      "Specific equipment needed, such as hoist or sling colour loops"
+    ],
+    correct: 2,
+    explanation: "Moving and assisting plans should include the service user's details, communication level, handling constraints, assessment of skills, level of assistance, and specific equipment. The carer's personal health history is not a required element."
+  }
+];
+
+let current = 0, score = 0, selected = null, confirmed = false, answers = [];
+
+function renderQuestion() {
+  const q = questions[current];
+  document.getElementById('q-counter').textContent = `Question ${current + 1} of ${questions.length}`;
+  document.getElementById('score-counter').textContent = `Score: ${score}`;
+  document.getElementById('progress-fill').style.width = `${(current / questions.length) * 100}%`;
+  document.getElementById('section-tag').textContent = q.section;
+  document.getElementById('question-text').textContent = q.question;
+
+  const container = document.getElementById('options-container');
+  container.innerHTML = '';
+  q.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option-btn';
+    btn.innerHTML = `<span class="badge">${String.fromCharCode(65+i)}</span>${opt}`;
+    btn.onclick = () => selectOption(i);
+    container.appendChild(btn);
+  });
+
+  document.getElementById('explanation').className = 'hidden';
+  document.getElementById('explanation').innerHTML = '';
+
+  const actionBtn = document.getElementById('action-btn');
+  actionBtn.textContent = 'Confirm Answer';
+  actionBtn.disabled = true;
+  actionBtn.className = 'btn btn-primary';
+  actionBtn.onclick = confirmAnswer;
+}
+
+function selectOption(i) {
+  if (confirmed) return;
+  selected = i;
+  document.querySelectorAll('.option-btn').forEach((btn, idx) => {
+    btn.className = 'option-btn' + (idx === i ? ' selected' : '');
+    btn.querySelector('.badge').textContent = String.fromCharCode(65 + idx);
+  });
+  document.getElementById('action-btn').disabled = false;
+}
+
+function confirmAnswer() {
+  if (selected === null) return;
+  confirmed = true;
+  const q = questions[current];
+  const isCorrect = selected === q.correct;
+  if (isCorrect) score++;
+
+  answers.push({ question: q.question, options: q.options, selected, correct: q.correct, explanation: q.explanation });
+
+  document.querySelectorAll('.option-btn').forEach((btn, i) => {
+    btn.disabled = true;
+    if (i === q.correct) {
+      btn.className = 'option-btn correct';
+      btn.querySelector('.badge').textContent = '✓';
+    } else if (i === selected && i !== q.correct) {
+      btn.className = 'option-btn wrong';
+      btn.querySelector('.badge').textContent = '✗';
+    } else {
+      btn.className = 'option-btn';
+    }
+  });
+
+  const expDiv = document.getElementById('explanation');
+  expDiv.className = `explanation ${isCorrect ? 'correct-exp' : 'wrong-exp'}`;
+  expDiv.innerHTML = `<div class="exp-label">${isCorrect ? 'Correct!' : 'Incorrect'}</div><p>${q.explanation}</p>`;
+
+  const actionBtn = document.getElementById('action-btn');
+  actionBtn.textContent = current + 1 >= questions.length ? 'See Results →' : 'Next Question →';
+  actionBtn.className = 'btn btn-primary btn-pulse';
+  actionBtn.disabled = false;
+  actionBtn.onclick = nextQuestion;
+  document.getElementById('score-counter').textContent = `Score: ${score}`;
+}
+
+function nextQuestion() {
+  if (current + 1 >= questions.length) {
+    showResults();
+  } else {
+    current++;
+    selected = null;
+    confirmed = false;
+    renderQuestion();
+  }
+}
+
+function showResults() {
+  document.getElementById('quiz-screen').className = 'hidden';
+  document.getElementById('results-screen').className = '';
+
+  const pct = Math.round((score / questions.length) * 100);
+  let color, grade, msg;
+  if (pct >= 90) { color='#22c55e'; grade='Excellent!';           msg='Outstanding understanding of moving and assisting principles.'; }
+  else if (pct >= 70) { color='#84cc16'; grade='Good Pass';       msg='Solid knowledge — review any incorrect answers below.'; }
+  else if (pct >= 50) { color='#f59e0b'; grade='Needs Review';    msg='Please revisit the training slides before practicing.'; }
+  else                { color='#ef4444'; grade='Retake Recommended'; msg='Please review the full training material and try again.'; }
+
+  document.getElementById('result-pct').style.color = color;
+  document.getElementById('result-pct').textContent = pct + '%';
+  document.getElementById('result-grade').style.color = color;
+  document.getElementById('result-grade').textContent = grade;
+  document.getElementById('result-msg').textContent = msg;
+  document.getElementById('result-detail').textContent = `You scored ${score} out of ${questions.length}`;
+
+  const reviewList = document.getElementById('review-list');
+  reviewList.innerHTML = '';
+  answers.forEach((a, idx) => {
+    const correct = a.selected === a.correct;
+    const div = document.createElement('div');
+    div.className = `review-item ${correct ? 'correct-item' : 'wrong-item'}`;
+    div.innerHTML = `
+      <div class="review-top">
+        <span class="review-qnum">Q${idx+1}</span>
+        <span class="review-result ${correct ? 'correct-r' : 'wrong-r'}">${correct ? '✓ Correct' : '✗ Incorrect'}</span>
+      </div>
+      <p class="review-q">${a.question}</p>
+      ${!correct ? `<p class="review-wrong-ans">Your answer: ${a.options[a.selected]}</p>` : ''}
+      <p class="review-correct-ans">Correct: ${a.options[a.correct]}</p>
+      <p class="review-exp">${a.explanation}</p>
+    `;
+    reviewList.appendChild(div);
+  });
+}
+
+function restartQuiz() {
+  current=0; score=0; selected=null; confirmed=false; answers=[];
+  document.getElementById('results-screen').className = 'hidden';
+  document.getElementById('quiz-screen').className = '';
+  renderQuestion();
+}
+
+renderQuestion();
+</script>
+</body>
+</html>
